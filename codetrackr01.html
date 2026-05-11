@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CodeTrackr — Live Data</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--b0:#04080f;--b1:#080e1a;--b2:#0c1424;--b3:#111d30;--b4:#172540;--b5:#1d2f4f;
+--bd:rgba(80,130,200,0.1);--bd2:rgba(80,130,200,0.2);--bd3:rgba(80,130,200,0.35);
+--t1:#edf2ff;--t2:#8ba8d0;--t3:#3d5980;--t4:#1e3356;
+--gn:#22d982;--gnbg:rgba(34,217,130,0.08);--gnbd:rgba(34,217,130,0.2);
+--or:#ff7c3a;--orbg:rgba(255,124,58,0.08);--orbd:rgba(255,124,58,0.2);
+--bl:#4c9eff;--blbg:rgba(76,158,255,0.08);--blbd:rgba(76,158,255,0.22);
+--pu:#a78bfa;--pubg:rgba(167,139,250,0.08);
+--rd:#ff4d6d;--rdbg:rgba(255,77,109,0.08);--rdbd:rgba(255,77,109,0.2);
+--am:#fbbf24;--ambg:rgba(251,191,36,0.08);--ambd:rgba(251,191,36,0.2);
+}
+html{scroll-behavior:smooth}
+body{background:var(--b0);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.65;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--b0)}::-webkit-scrollbar-thumb{background:var(--b3);border-radius:3px}
+.screen{display:none;min-height:100vh}.screen.on{display:flex;flex-direction:column}
+#scr-login{align-items:center;justify-content:center;position:relative;overflow:hidden}
+.login-bg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 900px 600px at 20% 50%,rgba(34,217,130,0.04) 0%,transparent 70%),radial-gradient(ellipse 600px 400px at 80% 30%,rgba(76,158,255,0.05) 0%,transparent 70%)}
+.login-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(80,130,200,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(80,130,200,0.04) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 40%,transparent 100%);pointer-events:none}
+.login-wrap{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;max-width:1100px;width:100%;padding:40px 32px}
+@media(max-width:800px){.login-wrap{grid-template-columns:1fr;gap:48px;text-align:center}}
+.logo-mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,rgba(34,217,130,0.15),rgba(34,217,130,0.05));border:1px solid var(--gnbd);display:flex;align-items:center;justify-content:center}
+.logo-text{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.logo-text span{color:var(--gn)}
+.login-headline{font-family:'Syne',sans-serif;font-size:clamp(32px,4vw,52px);font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px}
+.hl-g{color:var(--gn)}.hl-b{color:var(--bl)}
+.login-card{background:var(--b2);border:1px solid var(--bd2);border-radius:22px;padding:36px;box-shadow:0 32px 80px rgba(0,0,0,0.5)}
+.steps{display:flex;align-items:center;gap:0;margin-bottom:28px}
+.stp{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;transition:all .3s;color:var(--t3)}
+.stp.act{background:var(--gnbg);color:var(--gn);border:1px solid var(--gnbd)}.stp.dn{color:#16a860}
+.stp-n{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:1px solid currentColor}
+.stp-sep{width:24px;height:1px;background:var(--bd2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 22px;border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;transition:all .17s;border:none;font-family:inherit;text-decoration:none;white-space:nowrap}
+.btn:active{transform:scale(0.97)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-gh{background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.12)}.btn-gh:hover:not(:disabled){background:#21262d;border-color:rgba(255,255,255,.2)}
+.btn-p{background:var(--gn);color:#051a0f;font-weight:700}.btn-p:hover:not(:disabled){background:#2ef090;box-shadow:0 4px 20px rgba(34,217,130,.25)}
+.btn-s{background:var(--b3);color:var(--t2);border:1px solid var(--bd)}.btn-s:hover:not(:disabled){background:var(--b4);color:var(--t1)}
+.btn-d{background:var(--rdbg);color:var(--rd);border:1px solid var(--rdbd)}.btn-d:hover:not(:disabled){background:rgba(255,77,109,.15)}
+.btn-w{width:100%}.btn-lg{padding:14px 28px;font-size:15px;border-radius:13px}.btn-sm{padding:7px 14px;font-size:12px;border-radius:8px}
+.div-or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--t3);font-size:12px}
+.div-or::before,.div-or::after{content:'';flex:1;height:1px;background:var(--bd)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.f-label{font-size:12px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:7px}
+.f-wrap{position:relative}
+.f-in{width:100%;padding:11px 44px 11px 14px;background:var(--b1);border:1px solid var(--bd2);border-radius:10px;color:var(--t1);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:all .15s}
+.f-in::placeholder{color:var(--t4);font-family:'DM Sans',sans-serif}
+.f-in:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(76,158,255,.1)}
+.f-in.fv{border-color:var(--gn);box-shadow:0 0 0 3px rgba(34,217,130,.08)}.f-in.fi{border-color:var(--rd);box-shadow:0 0 0 3px rgba(255,77,109,.08)}
+.f-ico{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex}
+.f-hint{font-size:12px;min-height:16px;margin-top:2px}.hint-ok{color:var(--gn)}.hint-err{color:var(--rd)}.hint-ld{color:var(--t3)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.1);border-top-color:var(--gn);animation:sp .65s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+nav{position:sticky;top:0;z-index:100;height:56px;background:rgba(4,8,15,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 24px;gap:0}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;flex-shrink:0}
+.nav-logo-ic{width:30px;height:30px;border-radius:9px;background:var(--gnbg);border:1px solid var(--gnbd);display:flex;align-items:center;justify-content:center}
+.nav-logo-t{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--t1)}.nav-logo-t span{color:var(--gn)}
+.nav-div{width:1px;height:22px;background:var(--bd);margin:0 16px}
+.nav-tabs{display:flex;gap:2px;flex:1}
+.ntab{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;background:transparent;color:var(--t3);font-family:inherit}
+.ntab:hover{color:var(--t2);background:var(--b3)}.ntab.on{color:var(--t1);background:var(--b3)}
+.nav-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ppill{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;background:var(--b2);border:1px solid var(--bd);border-radius:50px;cursor:pointer;transition:all .15s}.ppill:hover{border-color:var(--bd2)}
+.app-main{max-width:1280px;margin:0 auto;width:100%;padding:28px 20px 60px}
+@media(max-width:600px){.app-main{padding:16px 12px 40px}}
+.page{display:none}.page.on{display:block}
+.card{background:var(--b2);border:1px solid var(--bd);border-radius:14px;transition:border-color .2s}.card:hover{border-color:var(--bd2)}
+.cp{padding:20px}.cpl{padding:24px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.bg-gn{background:var(--gnbg);color:var(--gn);border:1px solid var(--gnbd)}.bg-or{background:var(--orbg);color:var(--or);border:1px solid var(--orbd)}
+.bg-bl{background:var(--blbg);color:var(--bl);border:1px solid var(--blbd)}.bg-pu{background:var(--pubg);color:var(--pu)}.bg-am{background:var(--ambg);color:var(--am);border:1px solid var(--ambd)}
+.bg-rd{background:var(--rdbg);color:var(--rd);border:1px solid var(--rdbd)}.bg-mt{background:var(--b3);color:var(--t3);border:1px solid var(--bd)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px}
+.sc{padding:20px 22px}.sc-ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sc-lbl{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between}
+.sc-val{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1.5px;line-height:1;margin-bottom:5px}.sc-sub{font-size:12px;color:var(--t3)}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.st{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--t1)}
+.hm-out{overflow-x:auto;scrollbar-width:none}.hm-out::-webkit-scrollbar{display:none}
+.hm-wrap{display:inline-flex;gap:4px;min-width:min-content}.hm-col{display:flex;flex-direction:column;gap:3px}
+.hm-c{width:11px;height:11px;border-radius:2px;cursor:default;transition:opacity .1s}.hm-c:hover{opacity:.7}
+.l0{background:var(--b4)}
+.l1g{background:rgba(34,217,130,.18)}.l2g{background:rgba(34,217,130,.42)}.l3g{background:rgba(34,217,130,.7)}.l4g{background:#22d982}
+.l1o{background:rgba(255,124,58,.18)}.l2o{background:rgba(255,124,58,.42)}.l3o{background:rgba(255,124,58,.7)}.l4o{background:#ff7c3a}
+.hm-mths{display:flex;gap:4px;margin-bottom:5px}.hm-ml{font-size:9px;color:var(--t3);width:11px;text-align:center;overflow:visible;white-space:nowrap}
+.hm-dls{display:flex;flex-direction:column;gap:3px;padding-right:7px;padding-top:20px}.hm-dl{font-size:9px;color:var(--t3);height:11px;line-height:11px;text-align:right}
+.hm-leg{display:flex;align-items:center;gap:5px;margin-top:10px;font-size:10px;color:var(--t3)}
+.dt{height:5px;background:var(--b4);border-radius:3px;overflow:hidden}.df{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.ls{height:7px;border-radius:4px;overflow:hidden;display:flex;gap:1px}.lseg{height:100%}
+.psg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ps{padding:10px 13px;background:var(--b1);border:1px solid var(--bd);border-radius:10px}
+.psv{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--t1)}.psk{font-size:11px;color:var(--t3);margin-top:1px}
+.li{padding:12px 14px;border-radius:11px;background:var(--b1);border:1px solid var(--bd);transition:all .15s}.li:hover{border-color:var(--bd2);background:var(--b3)}
+.li-t{font-size:13px;font-weight:600;color:var(--t1);text-decoration:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li-t:hover{color:var(--gn)}
+.li-m{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.li-ms{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:4px}
+.ldot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.alt{display:flex;align-items:flex-start;gap:10px;padding:12px 15px;border-radius:11px}
+.alt-i{background:var(--blbg);border:1px solid var(--blbd)}.alt-e{background:var(--rdbg);border:1px solid var(--rdbd)}.alt-w{background:var(--ambg);border:1px solid var(--ambd)}
+.sk{background:linear-gradient(90deg,var(--b3) 25%,var(--b4) 50%,var(--b3) 75%);background-size:200% 100%;animation:sk 1.5s infinite;border-radius:6px}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.es{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:70px 24px;gap:14px}
+.es-ic{width:60px;height:60px;border-radius:18px;background:var(--b3);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center}
+@keyframes fu{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.au{animation:fu .45s ease both}.ai{animation:fi .35s ease both}
+.d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}.d5{animation-delay:.25s}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.mt2{margin-top:8px}.mt3{margin-top:14px}.mt4{margin-top:20px}.mt5{margin-top:28px}
+.fx{display:flex}.fxc{flex-direction:column}.aic{align-items:center}.ais{align-items:flex-start}
+.jb{justify-content:space-between}.g3x{gap:12px}.g4x{gap:16px}.f1{flex:1}.mn0{min-width:0}
+.tr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mn{font-family:'JetBrains Mono',monospace}
+.sy{font-family:'Syne',sans-serif}.fw6{font-weight:600}.fw7{font-weight:700}.fw8{font-weight:800}
+.f11{font-size:11px}.f12{font-size:12px}.f13{font-size:13px}.f14{font-size:14px}
+.cc{background:var(--b2);border:1px solid var(--bd2);border-radius:18px;padding:28px;transition:all .2s}.cc.cok{border-color:var(--gnbd);background:rgba(34,217,130,.03)}
+.cch{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sdot{width:8px;height:8px;border-radius:50%}.sdot.on{background:var(--gn);box-shadow:0 0 0 3px rgba(34,217,130,.2)}.sdot.off{background:var(--t3)}
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;align-items:center;gap:10px;padding:13px 18px;border-radius:12px;background:var(--b3);border:1px solid var(--bd2);font-size:14px;color:var(--t1);box-shadow:0 8px 32px rgba(0,0,0,.4);transform:translateY(120%);opacity:0;transition:all .35s cubic-bezier(.16,1,.3,1);max-width:380px}
+.toast.show{transform:translateY(0);opacity:1}.t-ok{border-color:var(--gnbd)}.t-er{border-color:var(--rdbd)}
+.lstep{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2);padding:7px 12px;background:var(--b1);border-radius:9px;border:1px solid var(--bd)}
+.lstep.dn{color:var(--gn);border-color:var(--gnbd);background:var(--gnbg)}.lstep.dn .spin{display:none}
+@keyframes rot{to{transform:rotate(360deg)}}.rotating{animation:rot .6s linear}
+/* API ERROR BANNER */
+.api-note{padding:11px 15px;background:var(--ambg);border:1px solid var(--ambd);border-radius:10px;font-size:12px;color:var(--am);margin-bottom:16px;display:flex;align-items:flex-start;gap:8px}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN SCREEN ══ -->
+<div id="scr-login" class="screen on">
+  <div class="login-bg"></div><div class="login-grid"></div>
+  <div class="login-wrap au">
+    <div>
+      <div class="fx aic g3x" style="margin-bottom:40px">
+        <div class="logo-mark"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#22d982" stroke-width="2" stroke-linecap="round"><polyline points="2,16 7,9 12,12 20,4"/><circle cx="20" cy="4" r="2" fill="#22d982" stroke="none"/></svg></div>
+        <div class="logo-text">Code<span>Trackr</span></div>
+      </div>
+      <div class="login-headline">Track every<br/><span class="hl-g">line of code</span><br/>you write.</div>
+      <p style="font-size:17px;color:var(--t2);line-height:1.7;max-width:480px;margin-bottom:36px">Connect your GitHub and LeetCode accounts for a <strong style="color:var(--t1)">live</strong> unified view of your coding journey — real commits, real stats.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="fx aic g3x f13" style="color:var(--t2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gn);flex-shrink:0"></div>Live GitHub activity via GitHub REST API</div>
+        <div class="fx aic g3x f13" style="color:var(--t2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gn);flex-shrink:0"></div>Real LeetCode stats via GraphQL API</div>
+        <div class="fx aic g3x f13" style="color:var(--t2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gn);flex-shrink:0"></div>Streak, heatmap, repos — all live data</div>
+        <div class="fx aic g3x f13" style="color:var(--t2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gn);flex-shrink:0"></div>No backend required — runs in browser</div>
+      </div>
+    </div>
+    <div class="login-card au d2">
+      <div class="sy fw8" style="font-size:20px;margin-bottom:5px">Get started</div>
+      <div class="f13" style="color:var(--t3);margin-bottom:26px">Connect your accounts to begin</div>
+      <div class="steps" id="steps">
+        <div class="stp act" id="stp1"><div class="stp-n">1</div>GitHub</div>
+        <div class="stp-sep"></div>
+        <div class="stp" id="stp2"><div class="stp-n">2</div>LeetCode</div>
+        <div class="stp-sep"></div>
+        <div class="stp" id="stp3"><div class="stp-n">3</div>Launch</div>
+      </div>
+      <!-- Step 1 -->
+      <div id="s1">
+        <div class="alt alt-i" style="margin-bottom:18px;font-size:13px;color:var(--bl)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink:0;margin-top:1px"><circle cx="8" cy="8" r="7"/><line x1="8" y1="7" x2="8" y2="11"/><circle cx="8" cy="5" r=".6" fill="currentColor"/></svg>
+          Uses the <strong>live GitHub REST API</strong> — your real public contribution data.
+        </div>
+        <div class="field">
+          <div class="f-label"><svg width="14" height="14" viewBox="0 0 16 16" fill="var(--t2)"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub Username</div>
+          <div class="f-wrap"><input id="ghin" class="f-in" type="text" placeholder="e.g. torvalds" autocomplete="off" spellcheck="false"/><div class="f-ico" id="ghic"></div></div>
+          <div class="f-hint" id="ghht"></div>
+        </div>
+        <button class="btn btn-gh btn-w btn-lg" id="ghbtn" onclick="onGhConnect()">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          Connect GitHub Account
+        </button>
+        <p style="text-align:center;font-size:12px;color:var(--t3);margin-top:14px">Read-only access to public profile data only.</p>
+      </div>
+      <!-- Step 2 -->
+      <div id="s2" style="display:none">
+        <div class="alt alt-i" style="margin-bottom:18px;font-size:13px;color:var(--bl)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink:0;margin-top:1px"><circle cx="8" cy="8" r="7"/><line x1="8" y1="7" x2="8" y2="11"/><circle cx="8" cy="5" r=".6" fill="currentColor"/></svg>
+          Uses the <strong>LeetCode GraphQL API</strong> for live problem stats.
+        </div>
+        <div class="fx aic g3x" id="ghcb" style="padding:10px 13px;background:var(--gnbg);border:1px solid var(--gnbd);border-radius:11px;margin-bottom:18px">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--gn)" stroke-width="2.2"><polyline points="2.5,8.5 6.5,12.5 13.5,3.5"/></svg>
+          <span style="font-size:13px;font-weight:600;color:var(--gn)">GitHub connected:</span>
+          <span id="ghcbn" style="font-size:13px;color:var(--t2);font-family:'JetBrains Mono',monospace"></span>
+        </div>
+        <div class="field">
+          <div class="f-label"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--or)" stroke-width="1.8"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/><line x1="7" y1="1.5" x2="7" y2="12.5"/></svg>LeetCode Username</div>
+          <div class="f-wrap"><input id="lcin" class="f-in" type="text" placeholder="e.g. neal_wu" autocomplete="off" spellcheck="false"/><div class="f-ico" id="lcic"></div></div>
+          <div class="f-hint" id="lcht"></div>
+        </div>
+        <button class="btn btn-p btn-w btn-lg" id="lcbtn" onclick="onLcConnect()">
+          <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/><line x1="7" y1="1.5" x2="7" y2="12.5"/></svg>
+          Connect LeetCode Account
+        </button>
+        <div class="div-or">or</div>
+        <button class="btn btn-s btn-w" onclick="skipLc()">Skip for now</button>
+      </div>
+      <!-- Step 3: Loading -->
+      <div id="s3" style="display:none;text-align:center;padding:20px 0">
+        <div class="spin" style="width:40px;height:40px;border-width:3px;margin:0 auto 16px;border-top-color:var(--gn)"></div>
+        <div style="font-size:16px;font-weight:600;margin-bottom:6px" id="ldmsg">Connecting…</div>
+        <div class="f13" style="color:var(--t3);margin-bottom:24px">Fetching your live data</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="lstep" id="ls1"><span class="spin" style="width:14px;height:14px;border-width:2px"></span><span>Fetching GitHub profile &amp; repos</span></div>
+          <div class="lstep" id="ls2" style="opacity:.4"><span style="width:14px;height:14px;border:1px solid var(--bd2);border-radius:50%;display:inline-block;flex-shrink:0"></span><span>Fetching LeetCode stats</span></div>
+          <div class="lstep" id="ls3" style="opacity:.4"><span style="width:14px;height:14px;border:1px solid var(--bd2);border-radius:50%;display:inline-block;flex-shrink:0"></span><span>Building dashboard</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SCREEN ══ -->
+<div id="scr-app" class="screen">
+  <nav>
+    <a class="nav-logo" onclick="goTab('dashboard')">
+      <div class="nav-logo-ic"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#22d982" stroke-width="2" stroke-linecap="round"><polyline points="1,12 5,7 9,9 15,3"/><circle cx="15" cy="3" r="1.5" fill="#22d982" stroke="none"/></svg></div>
+      <div class="nav-logo-t">Code<span>Trackr</span></div>
+    </a>
+    <div class="nav-div"></div>
+    <div class="nav-tabs">
+      <button class="ntab on" id="nt-dashboard" onclick="goTab('dashboard')">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="1" width="6" height="7" rx="1.5"/><rect x="9" y="1" width="6" height="4" rx="1.5"/><rect x="1" y="10" width="6" height="5" rx="1.5"/><rect x="9" y="7" width="6" height="8" rx="1.5"/></svg>Dashboard</button>
+      <button class="ntab" id="nt-github" onclick="goTab('github')">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</button>
+      <button class="ntab" id="nt-leetcode" onclick="goTab('leetcode')">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/></svg>LeetCode</button>
+      <button class="ntab" id="nt-settings" onclick="goTab('settings')">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v1.5M8 13.5V15M15 8h-1.5M2.5 8H1M12.95 3.05l-1.06 1.06M4.11 11.89l-1.06 1.06M12.95 12.95l-1.06-1.06M4.11 4.11L3.05 3.05"/></svg>Settings</button>
+    </div>
+    <div class="nav-right">
+      <span id="live-badge" class="badge bg-gn" style="font-size:10px;display:none">LIVE</span>
+      <button class="btn btn-s btn-sm" onclick="doRefresh()">
+        <svg id="rfico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 8A6.5 6.5 0 1 0 5 2.5"/><polyline points="1,1 1,4 4,4"/></svg>Refresh</button>
+      <div class="ppill" onclick="goTab('settings')">
+        <img id="nav-av" src="" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover" onerror="this.style.display='none'"/>
+        <span id="nav-nm" style="font-size:13px;font-weight:500"></span>
+      </div>
+    </div>
+  </nav>
+  <div class="app-main">
+    <div class="page on" id="pg-dashboard"></div>
+    <div class="page" id="pg-github"></div>
+    <div class="page" id="pg-leetcode"></div>
+    <div class="page" id="pg-settings"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg id="t-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"></svg>
+  <span id="t-msg"></span>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+const ST={gh:null,lc:null,ghd:null,lcd:null};
+let ghT=null,lcT=null,ghOk=false,lcOk=false,toastTmr=null;
+
+function save(){localStorage.setItem('ct4',JSON.stringify({gh:ST.gh,lc:ST.lc}))}
+function load(){try{const d=JSON.parse(localStorage.getItem('ct4')||'{}');if(d.gh){ST.gh=d.gh;ST.lc=d.lc||null;return true}}catch{}return false}
+
+/* ════════════════════════════════════════════════
+   ██  REAL GITHUB API  ██
+   Uses the public GitHub REST API v3
+   Rate limit: 60 req/hr unauthenticated
+════════════════════════════════════════════════ */
+async function fetchGithub(username){
+  const GH='https://api.github.com';
+  const hdr={'Accept':'application/vnd.github.v3+json'};
+
+  // Fetch profile + repos in parallel
+  const [profRes,reposRes,eventsRes]=await Promise.all([
+    fetch(`${GH}/users/${username}`,{headers:hdr}),
+    fetch(`${GH}/users/${username}/repos?per_page=100&sort=updated`,{headers:hdr}),
+    fetch(`${GH}/users/${username}/events/public?per_page=100`,{headers:hdr}),
+  ]);
+
+  if(profRes.status===404) throw new Error(`GitHub user "${username}" not found`);
+  if(profRes.status===403||profRes.status===429) throw new Error('GitHub API rate limit hit. Wait a minute and try again.');
+  if(!profRes.ok) throw new Error(`GitHub API error: ${profRes.status}`);
+
+  const prof=await profRes.json();
+  const repos=reposRes.ok ? await reposRes.json() : [];
+  const events=eventsRes.ok ? await eventsRes.json() : [];
+
+  // Filter out forks, build repo list
+  const ownRepos=Array.isArray(repos)?repos.filter(r=>!r.fork):[];
+
+  // Language map
+  const langMap={};
+  ownRepos.forEach(r=>{if(r.language)langMap[r.language]=(langMap[r.language]||0)+1});
+  const langTotal=Object.values(langMap).reduce((a,b)=>a+b,0)||1;
+  const langs=Object.entries(langMap)
+    .sort((a,b)=>b[1]-a[1]).slice(0,6)
+    .map(([n,c])=>({n,p:Math.round(c/langTotal*100),c:LANG_COLORS[n]||'#64748b'}));
+
+  // Total stars
+  const stars=ownRepos.reduce((s,r)=>s+(r.stargazers_count||0),0);
+
+  // Build 90-day heatmap from public events (PushEvents = commits)
+  const hmMap={};
+  const today=new Date();
+  for(let i=89;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);hmMap[d.toISOString().split('T')[0]]=0}
+  Array.isArray(events)&&events.forEach(ev=>{
+    const dt=ev.created_at?ev.created_at.split('T')[0]:'';
+    if(hmMap[dt]!==undefined){
+      if(ev.type==='PushEvent') hmMap[dt]+=(ev.payload&&ev.payload.commits?ev.payload.commits.length:1);
+      else hmMap[dt]+=1;
+    }
+  });
+  const hm=Object.entries(hmMap).map(([dt,c])=>({dt,c}));
+
+  // Weekly activity (last 12 weeks from events)
+  const wkMap={};
+  Array.isArray(events)&&events.forEach(ev=>{
+    const d=new Date(ev.created_at);
+    // Get week start (Monday)
+    const day=d.getDay()||7;
+    d.setDate(d.getDate()-day+1);
+    const key=d.toISOString().split('T')[0];
+    wkMap[key]=(wkMap[key]||0)+(ev.type==='PushEvent'?(ev.payload&&ev.payload.commits?ev.payload.commits.length:1):0);
+  });
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const wks=[];
+  for(let i=11;i>=0;i--){
+    const d=new Date(today);
+    d.setDate(today.getDate()-today.getDay()+1-i*7);
+    const key=d.toISOString().split('T')[0];
+    wks.push({l:MONTHS[d.getMonth()],c:wkMap[key]||0});
+  }
+
+  // Top repos sorted by stars
+  const topRepos=ownRepos
+    .sort((a,b)=>(b.stargazers_count||0)-(a.stargazers_count||0))
+    .slice(0,8)
+    .map(r=>({n:r.name,d:r.description||'',s:r.stargazers_count||0,f:r.forks_count||0,l:r.language||'',lc:LANG_COLORS[r.language]||'#64748b',u:r.html_url}));
+
+  // Total commits estimate from push events
+  let commits=0;
+  Array.isArray(events)&&events.forEach(ev=>{
+    if(ev.type==='PushEvent') commits+=(ev.payload&&ev.payload.commits?ev.payload.commits.length:1);
+  });
+
+  return{
+    user:{login:prof.login,name:prof.name||prof.login,av:prof.avatar_url,bio:prof.bio||'',repos:prof.public_repos||0,followers:prof.followers||0,following:prof.following||0,created:prof.created_at,url:prof.html_url},
+    stats:{stars,forks:ownRepos.reduce((s,r)=>s+(r.forks_count||0),0)},
+    commits,langs,repos:topRepos,wks,hm,
+    rateNote:null
+  };
+}
+
+/* ════════════════════════════════════════════════
+   ██  REAL LEETCODE API  ██
+   Uses LeetCode's public GraphQL endpoint
+   Note: CORS may block direct browser requests.
+   We use a CORS proxy (corsproxy.io) as fallback.
+════════════════════════════════════════════════ */
+const LC_QUERY=`query getUserProfile($username: String!) {
+  allQuestionsCount { difficulty count }
+  matchedUser(username: $username) {
+    username
+    profile { ranking reputation realName userAvatar }
+    contributions { points }
+    submitStats {
+      acSubmissionNum { difficulty count submissions }
+      totalSubmissionNum { difficulty count submissions }
+    }
+    submissionCalendar
+    badges { name icon }
+  }
+  recentSubmissionList(username: $username, limit: 10) {
+    id title titleSlug timestamp statusDisplay lang
+  }
+}`;
+
+async function fetchLeetcode(username){
+  const body=JSON.stringify({query:LC_QUERY,variables:{username}});
+  const opts={method:'POST',headers:{'Content-Type':'application/json','Referer':'https://leetcode.com'},body};
+
+  // Try direct first, then CORS proxy
+  let data=null;
+  let usedProxy=false;
+
+  try{
+    const r=await fetch('https://leetcode.com/graphql',opts);
+    if(r.ok){const j=await r.json();if(j&&j.data)data=j.data}
+  }catch(e){/* CORS blocked — try proxy */}
+
+  if(!data){
+    try{
+      usedProxy=true;
+      const proxyUrl='https://corsproxy.io/?'+encodeURIComponent('https://leetcode.com/graphql');
+      const r=await fetch(proxyUrl,opts);
+      if(r.ok){const j=await r.json();if(j&&j.data)data=j.data}
+    }catch(e2){/* both failed */}
+  }
+
+  if(!data||!data.matchedUser){
+    throw new Error(`LeetCode user "${username}" not found or API unavailable`);
+  }
+
+  const mu=data.matchedUser;
+  const allQ=data.allQuestionsCount||[];
+  const recent=data.recentSubmissionList||[];
+
+  const getQ=(arr,diff)=>(arr.find(x=>x.difficulty===diff)||{count:0}).count;
+  const getAC=(arr,diff)=>(mu.submitStats.acSubmissionNum.find(x=>x.difficulty===diff)||{count:0,submissions:0});
+  const getTotal=(arr,diff)=>(mu.submitStats.totalSubmissionNum.find(x=>x.difficulty===diff)||{submissions:0});
+
+  const acAll=getAC(null,'All');
+  const totAll=getTotal(null,'All');
+  const acc=totAll.submissions>0?Math.round(acAll.submissions/totAll.submissions*1000)/10:0;
+
+  // Parse submission calendar for heatmap
+  let cal={};
+  try{cal=JSON.parse(mu.submissionCalendar||'{}')}catch{}
+
+  const now=new Date();
+  const hm365=[];
+  for(let i=364;i>=0;i--){
+    const d=new Date(now);d.setDate(now.getDate()-i);d.setHours(0,0,0,0);
+    const ts=String(Math.floor(d.getTime()/1000));
+    hm365.push({dt:d.toISOString().split('T')[0],c:cal[ts]||0});
+  }
+
+  // Streak calculation
+  let streak=0;
+  const td=new Date();td.setHours(0,0,0,0);
+  for(let i=0;i<365;i++){
+    const d=new Date(td);d.setDate(td.getDate()-i);
+    const ts=String(Math.floor(d.getTime()/1000));
+    if(cal[ts]&&cal[ts]>0)streak++;
+    else if(i>0)break;
+  }
+
+  return{
+    user:username,streak,usedProxy,
+    profile:{name:mu.profile.realName||username,rank:mu.profile.ranking||0,rep:mu.profile.reputation||0,av:mu.profile.userAvatar||null},
+    stats:{
+      tot:getAC(null,'All').count,totQ:getQ(allQ,'All'),
+      easy:getAC(null,'Easy').count,easyT:getQ(allQ,'Easy'),
+      med:getAC(null,'Medium').count,medT:getQ(allQ,'Medium'),
+      hard:getAC(null,'Hard').count,hardT:getQ(allQ,'Hard'),
+      acc,pts:mu.contributions.points||0
+    },
+    hm:hm365,
+    subs:recent.map(s=>({id:s.id,t:s.title,sl:s.titleSlug,st:s.statusDisplay,lg:s.lang,ts:parseInt(s.timestamp)})),
+  };
+}
+
+/* ════════════════════════════════════════════════
+   LANGUAGE COLOR MAP
+════════════════════════════════════════════════ */
+const LANG_COLORS={
+  JavaScript:'#f0db4f',TypeScript:'#3178c6',Python:'#3572A5','C++':'#f34b7d',
+  Java:'#b07219',C:'#555555','C#':'#178600',Go:'#00ADD8',Rust:'#dea584',
+  Ruby:'#701516',PHP:'#4F5D95',Swift:'#F05138',Kotlin:'#A97BFF',
+  Scala:'#c22d40',Shell:'#89e051',HTML:'#e34c26',CSS:'#563d7c',
+  Dart:'#00B4AB',Haskell:'#5e5086',Nix:'#7e7eff',Lua:'#000080',
+  R:'#198CE7',MATLAB:'#e16737',Vue:'#41b883',Svelte:'#ff3e00',
+};
+
+/* ════════════════════════════════════════════════
+   VALIDATION (real GitHub API call)
+════════════════════════════════════════════════ */
+function setF(inId,icId,htId,st,msg){
+  const inp=document.getElementById(inId),ic=document.getElementById(icId),ht=document.getElementById(htId);
+  inp.className='f-in'+(st==='ok'?' fv':st==='er'?' fi':'');
+  if(st==='ld'){ic.innerHTML='<div class="spin"></div>';ht.className='f-hint hint-ld';ht.textContent='Checking…';if(inId==='ghin')ghOk=false;else lcOk=false}
+  else if(st==='ok'){ic.innerHTML=chkSvg('#22d982');ht.className='f-hint hint-ok';ht.textContent=msg||'Found';if(inId==='ghin')ghOk=true;else lcOk=true}
+  else if(st==='er'){ic.innerHTML=xSvg('#ff4d6d');ht.className='f-hint hint-err';ht.textContent=msg||'Not found';if(inId==='ghin')ghOk=false;else lcOk=false}
+  else{ic.innerHTML='';ht.className='f-hint';ht.textContent='';if(inId==='ghin')ghOk=false;else lcOk=false}
+}
+function chkSvg(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2.5"><polyline points="2,8.5 6.5,13 14,3.5"/></svg>`}
+function xSvg(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2.2"><line x1="11" y1="5" x2="5" y2="11"/><line x1="5" y1="5" x2="11" y2="11"/></svg>`}
+
+async function valGh(v){
+  try{
+    const r=await fetch('https://api.github.com/users/'+encodeURIComponent(v));
+    if(r.status===404)return{ok:false,msg:'GitHub user not found'};
+    if(r.status===403||r.status===429)return{ok:true,msg:'Rate limited — will proceed'};
+    if(!r.ok)return{ok:false,msg:'GitHub error '+r.status};
+    return{ok:true,msg:'Found on GitHub ✓'};
+  }catch{return{ok:true,msg:'Cannot verify — will try anyway'}}
+}
+async function valLc(v){
+  await new Promise(r=>setTimeout(r,300));
+  if(!/^[a-zA-Z0-9_-]{3,25}$/.test(v))return{ok:false,msg:'3–25 chars: letters, numbers, _ -'};
+  return{ok:true,msg:'Username format valid ✓'};
+}
+
+document.getElementById('ghin').addEventListener('input',function(){
+  const v=this.value.trim();ghOk=false;clearTimeout(ghT);
+  if(!v){setF('ghin','ghic','ghht','','');return}
+  setF('ghin','ghic','ghht','ld','');
+  ghT=setTimeout(async()=>{const{ok,msg}=await valGh(v);setF('ghin','ghic','ghht',ok?'ok':'er',msg)},600);
+});
+document.getElementById('lcin').addEventListener('input',function(){
+  const v=this.value.trim();lcOk=false;clearTimeout(lcT);
+  if(!v){setF('lcin','lcic','lcht','','');return}
+  setF('lcin','lcic','lcht','ld','');
+  lcT=setTimeout(async()=>{const{ok,msg}=await valLc(v);setF('lcin','lcic','lcht',ok?'ok':'er',msg)},600);
+});
+
+/* ════════════════════════════════════════════════
+   LOGIN FLOW
+════════════════════════════════════════════════ */
+function goStep(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('s'+i).style.display=i===n?'':'none';
+    const el=document.getElementById('stp'+i);
+    el.className='stp'+(i===n?' act':i<n?' dn':'');
+    if(i<n){const txt=el.textContent.trim().replace(/^\d+/,'');el.innerHTML=chkSvg('#22d982')+txt}
+  });
+}
+
+async function onGhConnect(){
+  const v=document.getElementById('ghin').value.trim();
+  if(!v){setF('ghin','ghic','ghht','er','Please enter a username');return}
+  const btn=document.getElementById('ghbtn');
+  btn.disabled=true;btn.innerHTML='<div class="spin" style="width:18px;height:18px;border-width:2px"></div> Verifying…';
+  const{ok,msg}=await valGh(v);
+  btn.disabled=false;btn.innerHTML='<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> Connect GitHub Account';
+  if(!ok){setF('ghin','ghic','ghht','er',msg);return}
+  ST.gh=v;document.getElementById('ghcbn').textContent=v;goStep(2);
+}
+
+async function onLcConnect(){
+  const v=document.getElementById('lcin').value.trim();
+  if(!v){setF('lcin','lcic','lcht','er','Please enter a username');return}
+  const btn=document.getElementById('lcbtn');
+  btn.disabled=true;btn.innerHTML='<div class="spin" style="width:16px;height:16px;border-width:2px"></div> Verifying…';
+  const{ok,msg}=await valLc(v);
+  btn.disabled=false;btn.innerHTML='<svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/><line x1="7" y1="1.5" x2="7" y2="12.5"/></svg> Connect LeetCode Account';
+  if(!ok){setF('lcin','lcic','lcht','er',msg);return}
+  ST.lc=v;startApp();
+}
+
+function skipLc(){ST.lc=null;startApp()}
+
+/* ════════════════════════════════════════════════
+   LAUNCH — REAL DATA FETCH
+════════════════════════════════════════════════ */
+async function startApp(){
+  goStep(3);
+  const ldmsg=document.getElementById('ldmsg');
+  const ls1=document.getElementById('ls1');
+  const ls2=document.getElementById('ls2');
+  const ls3=document.getElementById('ls3');
+
+  // ── Fetch GitHub ──
+  ldmsg.textContent='Fetching your live GitHub data…';
+  try{
+    ST.ghd=await fetchGithub(ST.gh);
+    ls1.className='lstep dn';ls1.innerHTML=chkSvg('#22d982')+'<span>GitHub data loaded ✓</span>';
+  }catch(e){
+    ls1.className='lstep';ls1.style.borderColor='var(--rdbd)';ls1.style.color='var(--rd)';
+    ls1.innerHTML=xSvg('#ff4d6d')+`<span>GitHub: ${e.message}</span>`;
+    // fatal — stop
+    ldmsg.textContent='Failed to load GitHub data';
+    return;
+  }
+
+  // ── Fetch LeetCode ──
+  ls2.style.opacity='1';
+  if(ST.lc){
+    ldmsg.textContent='Fetching your live LeetCode stats…';
+    try{
+      ST.lcd=await fetchLeetcode(ST.lc);
+      ls2.className='lstep dn';ls2.innerHTML=chkSvg('#22d982')+`<span>LeetCode data loaded${ST.lcd.usedProxy?' (via proxy)':''} ✓</span>`;
+    }catch(e){
+      ls2.className='lstep';ls2.style.borderColor='var(--ambd)';ls2.style.color='var(--am)';
+      ls2.innerHTML=`<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--am)" stroke-width="2"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".8" fill="var(--am)"/></svg><span>LeetCode: ${e.message} — continuing without</span>`;
+      ST.lcd=null;ST.lc=null;
+    }
+  }else{
+    ls2.innerHTML='<span style="width:14px;height:14px;border:1px solid var(--t3);border-radius:50%;display:inline-block;flex-shrink:0"></span><span style="color:var(--t3)">LeetCode skipped</span>';
+  }
+
+  // ── Build dashboard ──
+  ls3.style.opacity='1';
+  ldmsg.textContent='Building your dashboard…';
+  await dl(300);
+  ls3.className='lstep dn';ls3.innerHTML=chkSvg('#22d982')+'<span>Dashboard ready</span>';
+  await dl(300);
+  save();
+  launch();
+}
+
+function launch(){
+  document.getElementById('scr-login').classList.remove('on');
+  document.getElementById('scr-app').classList.add('on');
+  document.getElementById('nav-av').src='https://github.com/'+ST.gh+'.png';
+  document.getElementById('nav-nm').textContent=ST.gh;
+  document.getElementById('live-badge').style.display='';
+  buildAll();goTab('dashboard');
+  showToast('Live data loaded successfully','ok');
+}
+
+function goTab(name){
+  ['dashboard','github','leetcode','settings'].forEach(t=>{
+    document.getElementById('pg-'+t).classList.toggle('on',t===name);
+    document.getElementById('nt-'+t).classList.toggle('on',t===name);
+  });
+}
+
+/* ════════════════════════════════════════════════
+   REFRESH — RE-FETCHES LIVE DATA
+════════════════════════════════════════════════ */
+async function doRefresh(){
+  const ic=document.getElementById('rfico');
+  ic.classList.add('rotating');
+  showToast('Refreshing live data…','ok');
+  try{
+    ST.ghd=await fetchGithub(ST.gh);
+    if(ST.lc){
+      try{ST.lcd=await fetchLeetcode(ST.lc)}catch{ST.lcd=null}
+    }
+    buildAll();showToast('Live data refreshed','ok');
+  }catch(e){
+    showToast('Refresh failed: '+e.message,'err');
+  }finally{
+    setTimeout(()=>ic.classList.remove('rotating'),600);
+  }
+}
+
+function buildAll(){buildDash();buildGhPage();buildLcPage();buildStg()}
+
+/* ════════════════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════════════════ */
+function buildDash(){
+  const gh=ST.ghd,lc=ST.lcd;
+  if(!gh){document.getElementById('pg-dashboard').innerHTML=emptyS('No data','Connect your accounts first');return}
+  const fN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
+  const cons=()=>{const src=lc?lc.hm:gh.hm;const l30=src.slice(-30);return Math.round(l30.filter(d=>d.c>0).length/30*100)};
+  const totHmGh=gh.hm.reduce((s,d)=>s+d.c,0);
+  const totHmLc=lc?lc.hm.reduce((s,d)=>s+d.c,0):0;
+
+  document.getElementById('pg-dashboard').innerHTML=`
+  <div class="au">
+    <div class="fx aic jb" style="margin-bottom:24px;flex-wrap:wrap;gap:12px">
+      <div>
+        <h1 class="sy fw8" style="font-size:26px;letter-spacing:-.8px;margin-bottom:5px">${esc(gh.user.name)}</h1>
+        <div class="fx aic g3x" style="flex-wrap:wrap">
+          <span class="badge bg-gn"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub Live</span>
+          ${lc?'<span class="badge bg-or">LeetCode Live</span>':'<span class="badge bg-mt">LeetCode not connected</span>'}
+          <span class="badge bg-gn" style="font-size:10px">LIVE DATA</span>
+        </div>
+      </div>
+    </div>
+    <div class="sgrid au d1">
+      ${sc('Problems Solved',fN(lc?lc.stats.tot:0),lc?'of '+lc.stats.totQ+' total':'Connect LeetCode',icLC('var(--or)'),'var(--orbg)','var(--or)')}
+      ${sc('Recent Commits',fN(gh.commits),'from public events',icCommit('var(--gn)'),'var(--gnbg)','var(--gn)')}
+      ${sc('Day Streak',lc&&lc.streak>0?lc.streak+'d':'—','consecutive days',icFlame('var(--am)'),'var(--ambg)','var(--am)')}
+      ${sc('Consistency',cons()+'%','last 30 days',icTrend('var(--bl)'),'var(--blbg)','var(--bl)')}
+    </div>
+    <div class="g2 mt4 au d2">
+      <div class="card cpl">
+        <div class="sh"><span class="st">GitHub Contributions</span><span class="badge bg-gn">${totHmGh} in 90 days</span></div>
+        <div id="hmgh"></div>
+      </div>
+      ${lc?`<div class="card cpl"><div class="sh"><span class="st">LeetCode Activity</span><span class="badge bg-or">${totHmLc} submissions</span></div><div id="hmlc"></div></div>`
+        :`<div class="card cpl fx aic" style="justify-content:center;min-height:160px"><div class="es" style="padding:30px"><div class="f13" style="color:var(--t3)">LeetCode not connected</div><button class="btn btn-s btn-sm mt2" onclick="goTab('settings')">Connect</button></div></div>`}
+    </div>
+    <div class="g2 mt4 au d3">
+      <div class="card cpl">
+        <div class="sh"><span class="st">Weekly Commits</span><span class="badge bg-mt">12 weeks</span></div>
+        <div style="position:relative;height:190px"><canvas id="ch-wk" role="img" aria-label="Weekly commits bar chart"></canvas></div>
+      </div>
+      ${lc?`<div class="card cpl">
+        <div class="sh"><span class="st">Problem Breakdown</span><div style="text-align:right"><div class="sy fw8" style="font-size:24px">${lc.stats.tot}</div><div class="t3 f12">of ${lc.stats.totQ}</div></div></div>
+        ${db('Easy',lc.stats.easy,lc.stats.easyT,'#22d982','rgba(34,217,130,.12)')}
+        ${db('Medium',lc.stats.med,lc.stats.medT,'#ff7c3a','rgba(255,124,58,.12)')}
+        ${db('Hard',lc.stats.hard,lc.stats.hardT,'#ff4d6d','rgba(255,77,109,.12)')}
+        <div style="border-top:1px solid var(--bd);padding-top:12px;margin-top:6px;display:flex;justify-content:space-between;font-size:13px"><span class="t3">Acceptance Rate</span><span class="mn fw6">${lc.stats.acc}%</span></div>
+      </div>`:``}
+    </div>
+    <div class="g3 mt4 au d4">
+      <div class="card cpl">${ghProf(gh)}</div>
+      ${lc?`<div class="card cpl">${lcProf(lc)}</div>`:''}
+      <div class="card cpl"><div class="sh"><span class="st">Top Languages</span></div>${langCard(gh.langs)}</div>
+    </div>
+    <div class="g2 mt4 au d5">
+      <div class="card cpl">
+        <div class="sh"><span class="st">Top Repositories</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px">${gh.repos.slice(0,5).map(repoI).join('')}</div>
+      </div>
+      ${lc?`<div class="card cpl"><div class="sh"><span class="st">Recent Submissions</span></div><div style="display:flex;flex-direction:column;gap:7px">${lc.subs.slice(0,6).map(subI).join('')}</div></div>`
+        :`<div class="card cpl fx aic" style="justify-content:center"><div class="es" style="padding:30px"><div class="f13 t3">Connect LeetCode to see submissions</div></div></div>`}
+    </div>
+  </div>`;
+  requestAnimationFrame(()=>{
+    renderHm('hmgh',gh.hm,'g');
+    if(lc)renderHm('hmlc',lc.hm.slice(-90),'o');
+    renderWkChart(gh.wks,'ch-wk');
+  });
+}
+
+/* ════════════════════════════════════════════════
+   GITHUB PAGE
+════════════════════════════════════════════════ */
+function buildGhPage(){
+  const gh=ST.ghd;
+  if(!gh){document.getElementById('pg-github').innerHTML=emptyS('No GitHub data','');return}
+  const fN=n=>n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
+  document.getElementById('pg-github').innerHTML=`
+  <div class="au">
+    <div class="fx aic g3x" style="margin-bottom:24px;flex-wrap:wrap">
+      <img src="${esc(gh.user.av)}" style="width:52px;height:52px;border-radius:14px;object-fit:cover;border:2px solid var(--bd2)" onerror="this.style.display='none'" loading="lazy"/>
+      <div>
+        <div class="sy fw8" style="font-size:20px">${esc(gh.user.name)}</div>
+        <div class="fx aic g3x mt2">
+          <span class="t3 f12 mn">@${esc(gh.user.login)}</span>
+          <a href="${esc(gh.user.url)}" target="_blank" style="color:var(--bl);font-size:12px">View on GitHub ↗</a>
+          <span class="badge bg-gn" style="font-size:10px">LIVE</span>
+        </div>
+      </div>
+    </div>
+    <div class="sgrid au d1">
+      ${sc('Public Repos',fN(gh.user.repos),'repositories',icRepo('var(--bl)'),'var(--blbg)','var(--bl)')}
+      ${sc('Followers',fN(gh.user.followers),'people following',icUsers('var(--pu)'),'var(--pubg)','var(--pu)')}
+      ${sc('Total Stars',fN(gh.stats.stars),'across all repos',icStar('var(--am)'),'var(--ambg)','var(--am)')}
+      ${sc('Recent Commits',fN(gh.commits),'from events API',icCommit('var(--gn)'),'var(--gnbg)','var(--gn)')}
+    </div>
+    <div class="g2 mt4 au d2">
+      <div class="card cpl">
+        <div class="sh"><span class="st">Contribution Activity</span><span class="badge bg-gn">Last 90 days</span></div>
+        <div id="hmgh2"></div>
+      </div>
+      <div class="card cpl">
+        <div class="sh"><span class="st">Languages</span></div>
+        ${gh.langs.length?langCard(gh.langs):'<div class="t3 f13">No language data</div>'}
+      </div>
+    </div>
+    <div class="card cpl mt4 au d3">
+      <div class="sh"><span class="st">Weekly Commit Activity</span><span class="badge bg-mt">12 weeks</span></div>
+      <div style="position:relative;height:200px"><canvas id="ch-wk2" role="img" aria-label="Weekly commits"></canvas></div>
+    </div>
+    ${gh.user.bio?`<div class="card cp mt4 au d3" style="color:var(--t2);font-size:14px;font-style:italic">"${esc(gh.user.bio)}"</div>`:''}
+    <div class="card cpl mt4 au d4">
+      <div class="sh"><span class="st">Repositories</span><span class="badge bg-bl">${gh.repos.length} shown</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+        ${gh.repos.map(repoI).join('')}
+      </div>
+    </div>
+  </div>`;
+  requestAnimationFrame(()=>{renderHm('hmgh2',gh.hm,'g');renderWkChart(gh.wks,'ch-wk2')});
+}
+
+/* ════════════════════════════════════════════════
+   LEETCODE PAGE
+════════════════════════════════════════════════ */
+function buildLcPage(){
+  const lc=ST.lcd;
+  const el=document.getElementById('pg-leetcode');
+  if(!lc){
+    el.innerHTML=`<div class="es"><div class="es-ic"><svg width="28" height="28" viewBox="0 0 14 14" fill="none" stroke="var(--t3)" stroke-width="1.5"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/></svg></div><h2 class="sy fw8" style="font-size:18px">LeetCode not connected</h2><p class="t3 f14">Connect your account to see live problem-solving stats.</p><button class="btn btn-p mt3" onclick="goTab('settings')">Connect LeetCode</button></div>`;
+    return;
+  }
+  const fN=n=>n>=1e3?(n/1e3).toFixed(0)+'k':String(Math.round(n));
+  const totHm=lc.hm.reduce((s,d)=>s+d.c,0);
+  el.innerHTML=`
+  <div class="au">
+    ${lc.usedProxy?`<div class="api-note"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--am)" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".8" fill="var(--am)"/></svg><span>Data fetched via CORS proxy — LeetCode's API blocks direct browser requests. Stats are real and accurate.</span></div>`:''}
+    <div class="fx aic g3x" style="margin-bottom:24px;flex-wrap:wrap">
+      ${lc.profile.av?`<img src="${esc(lc.profile.av)}" style="width:52px;height:52px;border-radius:14px;object-fit:cover;border:2px solid var(--orbd)" loading="lazy"/>`:
+        `<div style="width:52px;height:52px;border-radius:14px;background:var(--orbg);border:2px solid var(--orbd);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">🧩</div>`}
+      <div>
+        <div class="sy fw8" style="font-size:20px">${esc(lc.profile.name)}</div>
+        <div class="fx aic g3x mt2">
+          <span class="t3 f12 mn">@${esc(lc.user)}</span>
+          <a href="https://leetcode.com/${esc(lc.user)}" target="_blank" style="color:var(--or);font-size:12px">View Profile ↗</a>
+          ${lc.streak>0?`<span class="badge bg-or">🔥 ${lc.streak}d streak</span>`:''}
+          <span class="badge bg-or" style="font-size:10px">LIVE</span>
+        </div>
+      </div>
+    </div>
+    <div class="sgrid au d1">
+      ${sc('Total Solved',String(lc.stats.tot),'of '+lc.stats.totQ+' problems',icCheck('var(--or)'),'var(--orbg)','var(--or)')}
+      ${sc('Global Rank','#'+fN(lc.profile.rank),'worldwide',icTrophy('var(--am)'),'var(--ambg)','var(--am)')}
+      ${sc('Current Streak',lc.streak+'d','consecutive days',icFlame('var(--rd)'),'var(--rdbg)','var(--rd)')}
+      ${sc('Acceptance',lc.stats.acc+'%','acceptance rate',icCheck('var(--gn)'),'var(--gnbg)','var(--gn)')}
+    </div>
+    <div class="g2 mt4 au d2">
+      <div class="card cpl">
+        <div class="sh"><span class="st">Submission Heatmap</span><span class="badge bg-or">${totHm} total</span></div>
+        <div id="hmlc2"></div>
+      </div>
+      <div class="card cpl">
+        <div class="sh"><span class="st">Difficulty Breakdown</span></div>
+        ${db('Easy',lc.stats.easy,lc.stats.easyT,'#22d982','rgba(34,217,130,.1)',true)}
+        ${db('Medium',lc.stats.med,lc.stats.medT,'#ff7c3a','rgba(255,124,58,.1)',true)}
+        ${db('Hard',lc.stats.hard,lc.stats.hardT,'#ff4d6d','rgba(255,77,109,.1)',true)}
+        <div style="border-top:1px solid var(--bd);margin-top:16px;padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="ps"><div class="psv">${lc.stats.pts}</div><div class="psk">Contribution Points</div></div>
+          <div class="ps"><div class="psv">${lc.stats.acc}%</div><div class="psk">Acceptance Rate</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card cpl mt4 au d3">
+      <div class="sh"><span class="st">Recent Submissions</span><span class="badge bg-mt">Last ${lc.subs.length}</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">${lc.subs.map(subI).join('')}</div>
+    </div>
+  </div>`;
+  requestAnimationFrame(()=>renderHm('hmlc2',lc.hm.slice(-90),'o'));
+}
+
+/* ════════════════════════════════════════════════
+   SETTINGS PAGE
+════════════════════════════════════════════════ */
+function buildStg(){
+  const gh=ST.ghd;
+  document.getElementById('pg-settings').innerHTML=`
+  <div style="max-width:640px;margin:0 auto" class="au">
+    <h1 class="sy fw8" style="font-size:24px;margin-bottom:6px">Settings</h1>
+    <p class="t3 f14" style="margin-bottom:28px">Manage your connected accounts</p>
+    <div class="cc ${gh?'cok':''} au d1" style="margin-bottom:16px">
+      <div class="cch">
+        <div class="fx aic g3x">
+          <svg width="22" height="22" viewBox="0 0 16 16" fill="var(--t2)"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <div><div class="fw7 f14">GitHub</div><div class="t3 f12">${ST.gh?`Connected as @${esc(ST.gh)}`:'Not connected'}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">
+          <div class="sdot ${gh?'on':'off'}"></div>${gh?'<span style="color:var(--gn)">Live</span>':'<span class="t3">Offline</span>'}
+        </div>
+      </div>
+      ${gh?`<div class="fx aic g3x" style="margin-bottom:14px">
+        <img src="https://github.com/${esc(ST.gh)}.png" style="width:36px;height:36px;border-radius:9px;object-fit:cover" onerror="this.style.display='none'"/>
+        <div><div class="fw6 f13">${esc(gh.user.name)}</div><div class="t3 f12">${gh.user.repos} repos · ${gh.user.followers.toLocaleString()} followers</div></div>
+      </div>
+      <div class="fx g3x"><button class="btn btn-s btn-sm" onclick="changeGh()">Change Account</button><button class="btn btn-d btn-sm" onclick="signOut()">Disconnect</button></div>`
+      :`<button class="btn btn-s btn-w" onclick="changeGh()">Connect GitHub</button>`}
+    </div>
+    <div class="cc ${ST.lcd?'cok':''} au d2" style="margin-bottom:28px">
+      <div class="cch">
+        <div class="fx aic g3x">
+          <svg width="22" height="22" viewBox="0 0 14 14" fill="none" stroke="var(--or)" stroke-width="1.8"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/><line x1="7" y1="1.5" x2="7" y2="12.5"/></svg>
+          <div><div class="fw7 f14">LeetCode</div><div class="t3 f12">${ST.lc?`Connected as @${esc(ST.lc)}`:'Not connected'}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">
+          <div class="sdot ${ST.lcd?'on':'off'}"></div>${ST.lcd?'<span style="color:var(--gn)">Live</span>':'<span class="t3">Offline</span>'}
+        </div>
+      </div>
+      ${ST.lcd?`<div class="psg" style="margin-bottom:14px">
+        <div class="ps"><div class="psv">${ST.lcd.stats.tot}</div><div class="psk">Problems solved</div></div>
+        <div class="ps"><div class="psv">#${Math.round(ST.lcd.profile.rank).toLocaleString()}</div><div class="psk">Global ranking</div></div>
+      </div>
+      <div class="fx g3x"><button class="btn btn-s btn-sm" onclick="changeLc()">Change Account</button><button class="btn btn-d btn-sm" onclick="disconnLc()">Disconnect</button></div>`
+      :`<div>
+        <div class="field" style="margin-bottom:12px">
+          <div class="f-label">LeetCode Username</div>
+          <div class="f-wrap"><input id="lc-stg" class="f-in" type="text" placeholder="e.g. neal_wu" autocomplete="off"/><div class="f-ico" id="lc-si"></div></div>
+          <div class="f-hint" id="lc-sh"></div>
+        </div>
+        <button class="btn btn-p btn-sm" onclick="connLcStg()">Connect LeetCode</button>
+      </div>`}
+    </div>
+    <div class="card cp au d3" style="border-color:var(--rdbd)">
+      <div class="st" style="margin-bottom:6px;color:var(--rd)">Danger Zone</div>
+      <p class="t3 f13" style="margin-bottom:14px">Signs you out and clears all saved data.</p>
+      <button class="btn btn-d" onclick="signOut()">Sign Out and Reset</button>
+    </div>
+  </div>`;
+  if(!ST.lcd){
+    let st=null;
+    const inp=document.getElementById('lc-stg');
+    if(inp)inp.addEventListener('input',function(){
+      clearTimeout(st);const v=this.value.trim();
+      if(!v){setF('lc-stg','lc-si','lc-sh','','');return}
+      setF('lc-stg','lc-si','lc-sh','ld','');
+      st=setTimeout(async()=>{const{ok,msg}=await valLc(v);setF('lc-stg','lc-si','lc-sh',ok?'ok':'er',msg)},600);
+    });
+  }
+}
+
+async function connLcStg(){
+  const v=document.getElementById('lc-stg').value.trim();
+  if(!v)return;
+  const btn=event.currentTarget;btn.disabled=true;
+  btn.innerHTML='<div class="spin" style="width:14px;height:14px;border-width:2px"></div> Connecting…';
+  try{
+    ST.lc=v;
+    ST.lcd=await fetchLeetcode(v);
+    save();buildAll();
+    showToast('LeetCode connected — live data loaded','ok');
+  }catch(e){
+    btn.disabled=false;btn.textContent='Connect LeetCode';
+    showToast('Failed: '+e.message,'err');
+  }
+}
+function changeGh(){ST.gh=null;ST.ghd=null;ST.lc=null;ST.lcd=null;localStorage.removeItem('ct4');document.getElementById('ghin').value='';setF('ghin','ghic','ghht','','');goStep(1);document.getElementById('scr-app').classList.remove('on');document.getElementById('scr-login').classList.add('on')}
+function changeLc(){ST.lc=null;ST.lcd=null;save();buildAll();showToast('LeetCode disconnected','ok')}
+function disconnLc(){ST.lc=null;ST.lcd=null;save();buildAll();showToast('LeetCode disconnected','ok')}
+function signOut(){localStorage.removeItem('ct4');location.reload()}
+
+/* ════════════════════════════════════════════════
+   COMPONENT BUILDERS
+════════════════════════════════════════════════ */
+function sc(lbl,val,sub,ico,ibg){
+  return`<div class="card sc"><div class="sc-lbl">${lbl}<div class="sc-ico" style="background:${ibg}">${ico}</div></div><div class="sc-val">${val}</div><div class="sc-sub">${sub}</div></div>`;
+}
+function db(lbl,s,t,col,bg,showPct=false){
+  const p=t>0?Math.round(s/t*100):0;
+  return`<div style="margin-bottom:${showPct?18:12}px">
+    <div class="fx jb aic" style="margin-bottom:6px">
+      <div class="fx aic g3x"><span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></span><span class="f13 t2">${lbl}</span></div>
+      <div class="f13"><span class="mn fw6" style="color:${col}">${s}</span><span class="t3">/${t}</span>${showPct?`<span class="t3 f11" style="margin-left:5px">${p}%</span>`:''}</div>
+    </div>
+    <div class="dt"><div class="df" style="width:${p}%;background:${col}"></div></div>
+  </div>`;
+}
+function ghProf(gh){
+  const fN=n=>n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
+  const yrs=Math.floor((Date.now()-new Date(gh.user.created).getTime())/31536e6)||'<1';
+  return`<div class="fx ais g3x" style="margin-bottom:16px">
+    <img src="${esc(gh.user.av)}" style="width:48px;height:48px;border-radius:12px;object-fit:cover;border:2px solid var(--bd2);flex-shrink:0" onerror="this.style.display='none'" loading="lazy"/>
+    <div class="f1 mn0">
+      <div class="fx aic g3x" style="flex-wrap:wrap"><span class="sy fw7 f14">${esc(gh.user.name)}</span>
+        <a href="${esc(gh.user.url)}" target="_blank" style="color:var(--t3);line-height:0"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9"/><polyline points="10,2 14,2 14,6"/><line x1="14" y1="2" x2="7" y2="9"/></svg></a></div>
+      <div class="t3 f12 mn">@${esc(gh.user.login)}</div>
+      ${gh.user.bio?`<div class="t2 f12" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(gh.user.bio)}</div>`:''}
+    </div>
+  </div>
+  <div class="psg">
+    <div class="ps"><div class="psv">${fN(gh.user.repos)}</div><div class="psk">Repositories</div></div>
+    <div class="ps"><div class="psv">${fN(gh.user.followers)}</div><div class="psk">Followers</div></div>
+    <div class="ps"><div class="psv">${fN(gh.stats.stars)}</div><div class="psk">Total Stars</div></div>
+    <div class="ps"><div class="psv">${yrs}yr</div><div class="psk">Member Since</div></div>
+  </div>`;
+}
+function lcProf(lc){
+  const fN=n=>n>=1e3?(n/1e3).toFixed(0)+'k':String(Math.round(n));
+  return`<div class="fx ais g3x" style="margin-bottom:16px">
+    ${lc.profile.av?`<img src="${esc(lc.profile.av)}" style="width:48px;height:48px;border-radius:12px;object-fit:cover;border:2px solid var(--orbd);flex-shrink:0" loading="lazy"/>`
+      :`<div style="width:48px;height:48px;border-radius:12px;background:var(--orbg);border:2px solid var(--orbd);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">🧩</div>`}
+    <div class="f1 mn0">
+      <div class="fx aic g3x" style="flex-wrap:wrap"><span class="sy fw7 f14">${esc(lc.profile.name)}</span>
+        <a href="https://leetcode.com/${esc(lc.user)}" target="_blank" style="color:var(--t3);line-height:0"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9"/><polyline points="10,2 14,2 14,6"/><line x1="14" y1="2" x2="7" y2="9"/></svg></a></div>
+      <div class="t3 f12 mn">@${esc(lc.user)}</div>
+      ${lc.streak>0?`<div style="margin-top:4px"><span class="badge bg-or" style="font-size:11px">🔥 ${lc.streak}d streak</span></div>`:''}
+    </div>
+  </div>
+  <div class="psg">
+    <div class="ps"><div class="psv">${lc.stats.tot}</div><div class="psk">Solved</div></div>
+    <div class="ps"><div class="psv">#${fN(lc.profile.rank)}</div><div class="psk">Ranking</div></div>
+    <div class="ps"><div class="psv">${lc.stats.acc}%</div><div class="psk">Acceptance</div></div>
+    <div class="ps"><div class="psv">${lc.streak}d</div><div class="psk">Streak</div></div>
+  </div>`;
+}
+function langCard(langs){
+  if(!langs||!langs.length)return'<div class="t3 f13">No language data</div>';
+  const strip=langs.map(l=>`<div class="lseg" style="flex:${l.p};background:${l.c}" title="${l.n}: ${l.p}%"></div>`).join('');
+  const rows=langs.map(l=>`<div class="fx jb aic" style="padding:5px 0"><div class="fx aic g3x"><span class="ldot" style="background:${l.c}"></span><span class="f13 t2">${esc(l.n)}</span></div><span class="mn f12 t3">${l.p}%</span></div>`).join('');
+  return`<div><div class="ls" style="margin-bottom:16px">${strip}</div><div>${rows}</div></div>`;
+}
+const LS={python3:'py3',python:'py',javascript:'js',typescript:'ts',cpp:'c++',java:'java',c:'c',csharp:'c#',golang:'go',rust:'rs',swift:'swift',kotlin:'kt',ruby:'rb',elixir:'ex',scala:'sc'};
+const SC_MAP={Accepted:{col:'var(--gn)',ic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--gn)" stroke-width="2.2"><circle cx="8" cy="8" r="7"/><polyline points="5,8.5 7,10.5 11,5.5"/></svg>'},'Wrong Answer':{col:'var(--rd)',ic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--rd)" stroke-width="2"><circle cx="8" cy="8" r="7"/><line x1="10.5" y1="5.5" x2="5.5" y2="10.5"/><line x1="5.5" y1="5.5" x2="10.5" y2="10.5"/></svg>'},'Time Limit Exceeded':{col:'var(--am)',ic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--am)" stroke-width="2"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".8" fill="var(--am)"/></svg>'},'Runtime Error':{col:'var(--rd)',ic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--rd)" stroke-width="2"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".8" fill="var(--rd)"/></svg>'},'Memory Limit Exceeded':{col:'var(--pu)',ic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--pu)" stroke-width="2"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".8" fill="var(--pu)"/></svg>'}};
+function subI(s){
+  const st=SC_MAP[s.st]||SC_MAP['Wrong Answer'];
+  const age=()=>{if(!s.ts)return'';const d=Date.now()-s.ts*1000;return d<3600000?Math.round(d/60000)+'m ago':d<86400000?Math.round(d/3600000)+'h ago':Math.round(d/86400000)+'d ago'};
+  return`<div class="li fx aic g3x"><div style="flex-shrink:0">${st.ic}</div><div class="f1 mn0"><a href="https://leetcode.com/problems/${esc(s.sl)}" target="_blank" class="li-t">${esc(s.t)}</a><div class="li-m"><span style="color:${st.col};font-size:12px">${esc(s.st)}</span>${age()?`<span class="t3 f11">· ${age()}</span>`:''}</div></div><span class="badge bg-mt mn" style="flex-shrink:0">${LS[s.lg]||s.lg||'?'}</span></div>`;
+}
+function repoI(r){
+  return`<div class="li"><div class="fx jb ais g3x"><a href="${esc(r.u)}" target="_blank" class="li-t f1">${esc(r.n)}</a><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="var(--t3)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M7 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9"/><polyline points="10,2 14,2 14,6"/><line x1="14" y1="2" x2="7" y2="9"/></svg></div>${r.d?`<div class="t3 f12" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.d)}</div>`:''}<div class="li-m">${r.l?`<span class="li-ms"><span class="ldot" style="background:${r.lc}"></span>${esc(r.l)}</span>`:''}<span class="li-ms"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="8,1.5 10,6 14.5,6.5 11.5,9.5 12.5,14 8,11.5 3.5,14 4.5,9.5 1.5,6.5 6,6"/></svg>${r.s.toLocaleString()}</span><span class="li-ms"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="3" x2="8" y2="10"/><path d="M8 10c0 0-3-2-3 0s3 2.5 3 2.5M8 10c0 0 3-2 3 0s-3 2.5-3 2.5"/><line x1="8" y1="1" x2="8" y2="3"/></svg>${r.f}</span></div></div>`;
+}
+function emptyS(t,d){return`<div class="es"><div class="es-ic"><svg width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="var(--t3)" stroke-width="1.5"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".7" fill="var(--t3)"/></svg></div><h2>${esc(t)}</h2><p class="t3 f14">${esc(d)}</p></div>`}
+
+/* ICONS */
+function icLC(c){return`<svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="${c}" stroke-width="2"><polyline points="5,11 2,7 5,3"/><polyline points="9,3 12,7 9,11"/></svg>`}
+function icCommit(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2"><circle cx="8" cy="8" r="2.5"/><line x1="1" y1="8" x2="5.5" y2="8"/><line x1="10.5" y1="8" x2="15" y2="8"/></svg>`}
+function icFlame(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2"><path d="M8 2c0 3-3.5 4-3.5 7a3.5 3.5 0 0 0 7 0c0-3-3.5-4-3.5-7z"/></svg>`}
+function icTrend(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2"><polyline points="1,12 5,7 9,9 15,3"/></svg>`}
+function icRepo(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.8"><rect x="2" y="2" width="12" height="12" rx="2"/><line x1="2" y1="6" x2="14" y2="6"/></svg>`}
+function icUsers(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.8"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-2.76 2.24-5 5-5"/><circle cx="12" cy="7" r="2.5"/><path d="M9 14c0-1.66 1.34-3 3-3"/></svg>`}
+function icStar(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.8"><polygon points="8,1.5 10,6 14.5,6.5 11.5,9.5 12.5,14 8,11.5 3.5,14 4.5,9.5 1.5,6.5 6,6"/></svg>`}
+function icCheck(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="2"><polyline points="2,8.5 6.5,13 14,3.5"/></svg>`}
+function icTrophy(c){return`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.8"><path d="M8 12v3M5 15h6"/><path d="M3 2h10v6a5 5 0 0 1-10 0V2z"/><path d="M3 5H1a2 2 0 0 0 0 4h2M13 5h2a2 2 0 0 0 0 4h-2"/></svg>`}
+
+/* HEATMAP */
+function renderHm(cid,data,sc){
+  const el=document.getElementById(cid);
+  if(!el||!data||!data.length)return;
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const byDate=Object.fromEntries(data.map(d=>[d.dt,d.c]));
+  const today=new Date();
+  const start=new Date(today);start.setDate(today.getDate()-today.getDay()-12*7);
+  const weeks=[];let cur=new Date(start);
+  while(cur<=today){const wk=[];for(let d=0;d<7;d++){const iso=cur.toISOString().split('T')[0];wk.push({dt:iso,c:byDate[iso]||0});cur.setDate(cur.getDate()+1)}weeks.push(wk)}
+  const lv=n=>n===0?0:n<=2?1:n<=5?2:n<=9?3:4;
+  const cls=l=>l===0?'l0':'l'+l+sc;
+  const mls=weeks.map(wk=>{const fd=new Date(wk[0].dt+'T00:00:00');return fd.getDate()<=7?MONTHS[fd.getMonth()]:''});
+  const cols=weeks.map(wk=>`<div class="hm-col">${wk.map(c=>`<div class="hm-c ${cls(lv(c.c))}" title="${c.dt}: ${c.c}"></div>`).join('')}</div>`).join('');
+  el.innerHTML=`<div class="hm-out"><div style="display:flex;gap:4px"><div class="hm-dls"><div class="hm-dl"></div><div class="hm-dl">M</div><div class="hm-dl"></div><div class="hm-dl">W</div><div class="hm-dl"></div><div class="hm-dl">F</div><div class="hm-dl"></div></div><div><div class="hm-mths">${mls.map(m=>`<div class="hm-ml">${m}</div>`).join('')}</div><div class="hm-wrap">${cols}</div></div></div><div class="hm-leg"><span>Less</span>${[0,1,2,3,4].map(l=>`<div class="hm-c ${cls(l)}" style="width:10px;height:10px"></div>`).join('')}<span>More</span></div></div>`;
+}
+
+/* WEEKLY CHART */
+function renderWkChart(data,cid='ch-wk'){
+  const canvas=document.getElementById(cid);
+  if(!canvas||!data||!data.length)return;
+  const ex=Chart.getChart(canvas);if(ex)ex.destroy();
+  new Chart(canvas,{type:'bar',data:{labels:data.map(w=>w.l),datasets:[{data:data.map(w=>w.c),backgroundColor:'rgba(34,217,130,.45)',hoverBackgroundColor:'#22d982',borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#0c1424',borderColor:'rgba(80,130,200,.2)',borderWidth:1,titleColor:'#8ba8d0',bodyColor:'#edf2ff',titleFont:{size:10},bodyFont:{size:13,weight:'bold',family:"'JetBrains Mono'"},callbacks:{label:ctx=>` ${ctx.parsed.y} events`}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{color:'#3d5980',font:{size:11},autoSkip:false,maxRotation:0}},y:{grid:{color:'rgba(80,130,200,.06)'},border:{display:false},ticks:{color:'#3d5980',font:{size:11}}}}}});
+}
+
+/* TOAST */
+function showToast(msg,type){
+  const el=document.getElementById('toast'),ic=document.getElementById('t-ic'),mx=document.getElementById('t-msg');
+  el.className='toast '+(type==='ok'?'t-ok':'t-er');
+  ic.setAttribute('stroke',type==='ok'?'#22d982':'#ff4d6d');
+  ic.innerHTML=type==='ok'?'<polyline points="2.5,8.5 6.5,12.5 13.5,3.5"/>':'<circle cx="8" cy="8" r="7"/><line x1="10.5" y1="5.5" x2="5.5" y2="10.5"/><line x1="5.5" y1="5.5" x2="10.5" y2="10.5"/>';
+  mx.textContent=msg;clearTimeout(toastTmr);
+  setTimeout(()=>el.classList.add('show'),10);
+  toastTmr=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+/* UTILS */
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function dl(ms){return new Promise(r=>setTimeout(r,ms))}
+
+/* ── INIT: restore session ── */
+(async function(){
+  if(load()&&ST.gh){
+    document.getElementById('scr-login').classList.remove('on');
+    document.getElementById('scr-app').classList.add('on');
+    document.getElementById('nav-av').src='https://github.com/'+ST.gh+'.png';
+    document.getElementById('nav-nm').textContent=ST.gh;
+    document.getElementById('live-badge').style.display='';
+    document.getElementById('pg-dashboard').innerHTML=`<div class="es"><div class="spin" style="width:36px;height:36px;border-width:3px;border-top-color:var(--gn)"></div><div class="f14 t2">Fetching live data…</div></div>`;
+    try{
+      ST.ghd=await fetchGithub(ST.gh);
+      if(ST.lc){try{ST.lcd=await fetchLeetcode(ST.lc)}catch{ST.lcd=null}}
+      buildAll();goTab('dashboard');
+      showToast('Live data loaded','ok');
+    }catch(e){
+      document.getElementById('pg-dashboard').innerHTML=`<div class="es"><div class="es-ic"><svg width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="var(--rd)" stroke-width="1.5"><circle cx="8" cy="8" r="7"/><line x1="8" y1="5" x2="8" y2="9"/><circle cx="8" cy="11.5" r=".7" fill="var(--rd)"/></svg></div><h2>Failed to load</h2><p class="t3 f14">${esc(e.message)}</p><button class="btn btn-p mt3" onclick="doRefresh()">Retry</button></div>`;
+    }
+  }
+})();
+</script>
+</body>
+</html>
